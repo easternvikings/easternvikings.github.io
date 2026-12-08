@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} · Fogg Changelog</title>
+  <meta name="description" content="{{summary}}">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0c11" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="{{canonical_url}}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/atom+xml" href="/fogg/feed.xml" title="Fogg Changelog">
+  <link rel="stylesheet" href="/styles.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Fogg Changelog">
+  <meta property="og:url" content="{{canonical_url}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{summary}}">
+  <meta property="og:image" content="{{site_url}}/assets/fogg-preview.png">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="900">
+  <meta property="article:published_time" content="{{date}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{summary}}">
+  <meta name="twitter:image" content="{{site_url}}/assets/fogg-preview.png">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Primary">
+      <div class="brand brand--crumb">
+        <a href="/" aria-label="Eastern Vikings home"><img src="/favicon.svg" width="20" height="20" alt=""><span class="brand-name">Eastern Vikings</span></a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <a href="/fogg/">Fogg</a>
+      </div>
+      <ul class="nav-links">
+        <li><a href="/fogg/#changelog">Changelog</a></li>
+        <li><a href="/fogg/feed.xml">RSS</a></li>
+        <li><a href="https://github.com/easternvikings/fogg" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <article class="post wrap">
+      <a class="crumb" href="/fogg/#changelog"><span aria-hidden="true">←</span> Fogg Changelog</a>
+
+      <header class="post-header">
+        <div class="post-meta">
+          <time datetime="{{date}}">{{date_human}}</time>
+          <span class="meta-dot" aria-hidden="true">·</span>
+          <span class="post-tag">{{tag}}</span>
+          {{version_badge}}
+          <span class="meta-dot" aria-hidden="true">·</span>
+          <span>{{read_min}} min read</span>
+        </div>
+        <h1>{{title}}</h1>
+        <p class="lead">{{summary_text}}</p>
+      </header>
+
+      <div class="prose">{{body}}</div>
+
+      <footer class="post-footer">
+        <nav class="post-nav" aria-label="More changelog entries">
+{{post_nav}}
+        </nav>
+        <div class="post-footer-links">
+          <a class="crumb" href="/fogg/#changelog"><span aria-hidden="true">←</span> Fogg Changelog</a>
+          <a class="feed-link" href="/fogg/feed.xml">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2 2.5c6.4 0 11.5 5.1 11.5 11.5M2 8c3.3 0 6 2.7 6 6"/><circle cx="2.75" cy="13.25" r="1.25" fill="currentColor" stroke="none"/></svg>
+            Atom feed
+          </a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>© {{year}} Eastern Vikings OÜ</p>
+      <ul>
+        <li><a href="/">Eastern Vikings</a></li>
+        <li><a href="/fogg/">Fogg</a></li>
+        <li><a href="https://github.com/easternvikings" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

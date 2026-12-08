@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fogg — Local Whisper dictation and voice agent for Omarchy</title>
+  <meta name="description" content="Fogg is an Omarchy plugin: local Whisper dictation plus a screen-aware voice agent that runs on your CLI subscription or a local LLM, with per-action approval cards.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0c11" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="{{site_url}}/fogg/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/atom+xml" href="/fogg/feed.xml" title="Fogg Changelog">
+  <link rel="stylesheet" href="/styles.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Eastern Vikings">
+  <meta property="og:url" content="{{site_url}}/fogg/">
+  <meta property="og:title" content="Fogg — Local Whisper dictation and voice agent for Omarchy">
+  <meta property="og:description" content="Local Whisper dictation + screen-aware Omarchy voice agent. Runs on your CLI subscription or a local LLM, with per-action approval cards.">
+  <meta property="og:image" content="{{site_url}}/assets/fogg-preview.png">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="Fogg on an Omarchy desktop: Left Alt dictates into an editor, Right Alt hands a spoken request to the agent.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fogg — Local Whisper dictation and voice agent for Omarchy">
+  <meta name="twitter:description" content="Local Whisper dictation + screen-aware Omarchy voice agent. Runs on your CLI subscription or a local LLM, with per-action approval cards.">
+  <meta name="twitter:image" content="{{site_url}}/assets/fogg-preview.png">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Primary">
+      <div class="brand brand--crumb">
+        <a href="/" aria-label="Eastern Vikings home"><img src="/favicon.svg" width="20" height="20" alt=""><span class="brand-name">Eastern Vikings</span></a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <a href="/fogg/" aria-current="page">Fogg</a>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#changelog">Changelog</a></li>
+        <li><a href="/fogg/feed.xml">RSS</a></li>
+        <li><a href="https://github.com/easternvikings/fogg" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <p class="label">Omarchy plugin</p>
+      <h1>Fogg</h1>
+      <p class="tagline">Local Whisper dictation + screen-aware Omarchy voice agent.</p>
+
+      <div class="install">
+        <span class="install-prompt" aria-hidden="true">$</span>
+        <code id="install-cmd">omarchy plugin add https://github.com/easternvikings/fogg <span>--enable</span></code>
+        <button class="copy" type="button" data-copy="install-cmd" aria-label="Copy install command">Copy</button>
+        <span class="visually-hidden" role="status" aria-live="polite" id="copy-status"></span>
+      </div>
+
+      <figure class="shot">
+        <img src="/assets/fogg-preview.png" width="1600" height="900" decoding="async" fetchpriority="high"
+             alt="Fogg on an Omarchy desktop. Left Alt dictates “Ship it Friday” into an editor; Right Alt hands a spoken request to the agent, which is fixing Bluetooth in a terminal. A glowing orb sits between the two.">
+      </figure>
+
+      <ul class="highlights">
+        <li><span class="label">Dictate</span><strong>Local Whisper STT</strong></li>
+        <li><span class="label">Agent</span><strong>Your CLI subscription or local LLM</strong></li>
+        <li><span class="label">Approve</span><strong>Per-action approval cards</strong></li>
+      </ul>
+    </section>
+
+    <section class="changelog wrap" id="changelog" aria-labelledby="changelog-title">
+      <div class="section-head">
+        <h2 id="changelog-title">Changelog</h2>
+        <a class="feed-link" href="/fogg/feed.xml">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2 2.5c6.4 0 11.5 5.1 11.5 11.5M2 8c3.3 0 6 2.7 6 6"/><circle cx="2.75" cy="13.25" r="1.25" fill="currentColor" stroke="none"/></svg>
+          Atom feed
+        </a>
+      </div>
+      <div class="post-list">
+{{posts_list}}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>© {{year}} Eastern Vikings OÜ</p>
+      <ul>
+        <li><a href="/">Eastern Vikings</a></li>
+        <li><a href="/fogg/feed.xml">Changelog feed</a></li>
+        <li><a href="https://github.com/easternvikings" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var button = document.querySelector("[data-copy]");
+      if (!button) return;
+      var source = document.getElementById(button.getAttribute("data-copy"));
+      var status = document.getElementById("copy-status");
+      var timer;
+
+      function fallbackCopy(text) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(area);
+        return ok ? Promise.resolve() : Promise.reject();
+      }
+
+      function show(label, copied) {
+        button.textContent = label;
+        if (copied) button.setAttribute("data-copied", "");
+        if (status) status.textContent = copied ? "Install command copied" : "";
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          button.textContent = "Copy";
+          button.removeAttribute("data-copied");
+          if (status) status.textContent = "";
+        }, 1800);
+      }
+
+      button.addEventListener("click", function () {
+        var text = source.textContent.trim();
+        var copy = navigator.clipboard && window.isSecureContext
+          ? navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); })
+          : fallbackCopy(text);
+        copy.then(
+          function () { show("Copied", true); },
+          function () { show("Select & copy", false); }
+        );
+      });
+    })();
+  </script>
+</body>
+</html>
