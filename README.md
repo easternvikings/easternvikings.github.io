@@ -25,4 +25,4 @@ python3 build.py
 python3 -m http.server -d dist 4173
 ```
 
-3. Commit and push to `main` — GitHub Actions builds `dist/` and deploys automatically (without touching `easternvikings/fogg`'s verified marketplace commit SHA).
+3. Commit and push to `master` — GitHub Actions builds `dist/` and deploys automatically (without touching `easternvikings/fogg`'s verified marketplace commit SHA).
