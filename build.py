@@ -337,7 +337,7 @@ def build_atom_feed(posts: list[dict[str, object]], base_url: str) -> str:
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Fogg Changelog — Eastern Vikings</title>
-  <subtitle>Release notes and engineering updates for Fogg, the local Whisper dictation and Omarchy voice agent.</subtitle>
+  <subtitle>Release notes and engineering updates for Fogg, the local streaming dictation and Omarchy voice agent.</subtitle>
   <link href="{html.escape(base_url)}/fogg/feed.xml" rel="self"/>
   <link href="{html.escape(base_url)}/fogg/"/>
   <id>{html.escape(base_url)}/fogg/</id>
