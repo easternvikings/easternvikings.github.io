@@ -1877,6 +1877,10 @@ EDITOR_HTML = r"""<!doctype html>
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && state.mode !== 'source') {
         e.preventDefault();
         $('btn-link').click();
+      } else if (e.key === 'Escape') {
+        $('modal-new').classList.remove('open');
+        $('modal-publish').classList.remove('open');
+        $('link-bar').classList.remove('open');
       }
     });
 
