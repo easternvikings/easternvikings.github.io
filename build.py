@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Zero-dependency static site generator for easternvikings.tech."""
+"""Zero-dependency static site generator for easternvikings.tech (pure HTML)."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import html
-import os
 import re
 import shutil
-import sys
 from pathlib import Path
 
 SITE_DOMAIN = "easternvikings.tech"
 SITE_URL = f"https://{SITE_DOMAIN}"
 ROOT = Path(__file__).resolve().parent
 CONTENT_DIR = ROOT / "content" / "fogg" / "posts"
+PAGES_DIR = ROOT / "pages"
 TEMPLATES_DIR = ROOT / "templates"
 STATIC_DIR = ROOT / "static"
 DIST_DIR = ROOT / "dist"
@@ -80,6 +79,12 @@ def render_inline(text: str) -> str:
 
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _link, s)
 
+    # Preserve raw inline <kbd> tags if authors write them in Markdown
+    def _kbd(m: re.Match[str]) -> str:
+        return stash(f"<kbd>{html.escape(m.group(1))}</kbd>")
+
+    s = re.sub(r"<kbd>([^<]+)</kbd>", _kbd, s)
+
     s = html.escape(s)
     s = render_inline_formatting(s)
 
@@ -95,7 +100,7 @@ def render_inline_formatting(escaped: str) -> str:
 
 
 def render_markdown(md: str) -> str:
-    """Minimal, reliable Markdown renderer for technical changelog posts."""
+    """Minimal, reliable Markdown renderer emitting pure semantic HTML."""
     lines = md.replace("\r\n", "\n").split("\n")
     out: list[str] = []
     i = 0
@@ -111,7 +116,6 @@ def render_markdown(md: str) -> str:
 
         # Fenced code block
         if stripped.startswith("```"):
-            lang = stripped[3:].strip()
             code_lines: list[str] = []
             i += 1
             while i < n and not lines[i].strip().startswith("```"):
@@ -119,9 +123,8 @@ def render_markdown(md: str) -> str:
                 i += 1
             if i < n:
                 i += 1
-            cls = f' class="language-{html.escape(lang, quote=True)}"' if lang else ""
             code_html = html.escape("\n".join(code_lines))
-            out.append(f"<pre><code{cls}>{code_html}</code></pre>")
+            out.append(f"<pre><code>{code_html}</code></pre>")
             continue
 
         # Horizontal rule
@@ -166,7 +169,7 @@ def render_markdown(md: str) -> str:
                 "<tr>" + "".join(f"<td>{render_inline(c)}</td>" for c in row) + "</tr>"
                 for row in rows
             )
-            out.append(f'<div class="table-wrap"><table><thead><tr>{thead}</tr></thead><tbody>{tbody}</tbody></table></div>')
+            out.append(f'<table border="1" cellpadding="6" cellspacing="0"><thead><tr>{thead}</tr></thead><tbody>{tbody}</tbody></table>')
             continue
 
         # Unordered list
@@ -215,8 +218,17 @@ def format_date(date_str: str) -> tuple[str, str]:
         return date_str, f"{date_str}T12:00:00Z"
 
 
+def format_short_date(date_str: str) -> str:
+    try:
+        parsed = dt.date.fromisoformat(date_str)
+        return parsed.strftime("%b %d")
+    except ValueError:
+        return date_str
+
+
 def estimate_read_minutes(text: str) -> int:
-    words = len(re.findall(r"\w+", text))
+    plain = re.sub(r"<[^>]+>", " ", text)
+    words = len(re.findall(r"\w+", plain))
     return max(1, round(words / 220))
 
 
@@ -225,7 +237,11 @@ def load_posts() -> list[dict[str, object]]:
     if not CONTENT_DIR.exists():
         return posts
 
-    for path in sorted(CONTENT_DIR.glob("*.md")):
+    paths = sorted(
+        list(CONTENT_DIR.glob("*.md")) + list(CONTENT_DIR.glob("*.html")),
+        key=lambda p: p.name,
+    )
+    for path in paths:
         meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
         if meta.get("draft", "").lower() in ("true", "1", "yes"):
             continue
@@ -237,11 +253,13 @@ def load_posts() -> list[dict[str, object]]:
         slug = meta.get("slug") or default_slug
         date_iso = meta.get("date") or default_date
         date_human, date_rfc3339 = format_date(date_iso)
+        date_short = format_short_date(date_iso)
         title = meta.get("title") or slug.replace("-", " ").title()
         summary = meta.get("summary") or ""
         tag = meta.get("tag") or "Changelog"
         version = meta.get("version") or ""
-        body_html = render_markdown(body)
+        is_html = path.suffix.lower() == ".html"
+        body_html = body.strip() if is_html else render_markdown(body)
         read_min = estimate_read_minutes(body)
 
         posts.append(
@@ -251,6 +269,7 @@ def load_posts() -> list[dict[str, object]]:
                 "title": title,
                 "date": date_iso,
                 "date_human": date_human,
+                "date_short": date_short,
                 "date_rfc3339": date_rfc3339,
                 "summary": summary,
                 "tag": tag,
@@ -274,28 +293,15 @@ def render_template(name: str, context: dict[str, str]) -> str:
 
 def build_post_cards(posts: list[dict[str, object]]) -> str:
     if not posts:
-        return '<p class="empty-state">No entries published yet.</p>'
+        return "<p>No entries published yet.</p>"
     cards: list[str] = []
     for p in posts:
-        version_html = (
-            f'<span class="post-version">{html.escape(str(p["version"]))}</span>'
-            if p["version"]
-            else ""
-        )
+        version_part = f" &middot; {html.escape(str(p['version']))}" if p["version"] else ""
         cards.append(
-            f"""<article class="post-card">
-  <a class="post-card-link" href="{html.escape(str(p['url']))}">
-    <div class="post-meta">
-      <time datetime="{html.escape(str(p['date']))}">{html.escape(str(p['date_human']))}</time>
-      <span class="meta-dot" aria-hidden="true">·</span>
-      <span class="post-tag">{html.escape(str(p['tag']))}</span>
-      {version_html}
-      <span class="meta-dot" aria-hidden="true">·</span>
-      <span>{p['read_min']} min read</span>
-    </div>
-    <h3 class="post-card-title">{html.escape(str(p['title']))}</h3>
-    <p class="post-card-summary">{html.escape(str(p['summary']))}</p>
-  </a>
+            f"""<article>
+  <h3><a href="{html.escape(str(p['url']))}">{html.escape(str(p['title']))}</a></h3>
+  <p><time datetime="{html.escape(str(p['date']))}">{html.escape(str(p['date_human']))}</time> &middot; {html.escape(str(p['tag']))}{version_part} &middot; {p['read_min']} min read</p>
+  <p>{html.escape(str(p['summary']))}</p>
 </article>"""
         )
     return "\n".join(cards)
@@ -305,13 +311,23 @@ def build_latest_home_preview(posts: list[dict[str, object]]) -> str:
     if not posts:
         return ""
     p = posts[0]
+    label = f"Fogg {p['version']}" if p["version"] else str(p["title"])
     return (
-        f'<a class="latest-link" href="{html.escape(str(p["url"]))}">'
-        f'<span class="latest-label">Latest</span>'
-        f'<span class="latest-title">{html.escape(str(p["title"]))}</span>'
-        f'<time datetime="{html.escape(str(p["date"]))}">{html.escape(str(p["date_human"]))}</time>'
-        f"</a>"
+        f'<p>Latest: <a href="{html.escape(str(p["url"]))}">{html.escape(label)}</a> '
+        f'(<time datetime="{html.escape(str(p["date"]))}">{html.escape(str(p["date_human"]))}</time>)</p>'
     )
+
+
+def build_earlier_home_posts(posts: list[dict[str, object]]) -> str:
+    if len(posts) <= 1:
+        return ""
+    items: list[str] = []
+    for p in posts[1:]:
+        items.append(
+            f'    <li><time datetime="{html.escape(str(p["date"]))}">{html.escape(str(p["date_short"]))}</time> &mdash; '
+            f'<a href="{html.escape(str(p["url"]))}">{html.escape(str(p["title"]))}</a></li>'
+        )
+    return "<details>\n  <summary>Earlier</summary>\n  <ul>\n" + "\n".join(items) + "\n  </ul>\n</details>"
 
 
 def build_atom_feed(posts: list[dict[str, object]], base_url: str) -> str:
@@ -355,7 +371,7 @@ def write_file(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def build(base_url: str = SITE_URL) -> None:
+def build(base_url: str = SITE_URL) -> dict[str, object]:
     base_url = base_url.rstrip("/")
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -388,6 +404,7 @@ def build(base_url: str = SITE_URL) -> None:
         {
             **common,
             "latest_post": build_latest_home_preview(posts),
+            "earlier_posts": build_earlier_home_posts(posts),
             "post_count": str(len(posts)),
         },
     )
@@ -408,29 +425,18 @@ def build(base_url: str = SITE_URL) -> None:
     for idx, p in enumerate(posts):
         newer = posts[idx - 1] if idx > 0 else None
         older = posts[idx + 1] if idx + 1 < len(posts) else None
-        nav_parts: list[str] = []
+        nav_items: list[str] = []
         if newer:
-            nav_parts.append(
-                f'<a class="post-nav-link prev" href="{html.escape(str(newer["url"]))}">'
-                f'<span class="post-nav-label">Newer</span>'
-                f'<span class="post-nav-title">{html.escape(str(newer["title"]))}</span></a>'
+            nav_items.append(
+                f'Newer: <a href="{html.escape(str(newer["url"]))}">{html.escape(str(newer["title"]))}</a>'
             )
-        else:
-            nav_parts.append('<span class="post-nav-spacer"></span>')
         if older:
-            nav_parts.append(
-                f'<a class="post-nav-link next" href="{html.escape(str(older["url"]))}">'
-                f'<span class="post-nav-label">Older</span>'
-                f'<span class="post-nav-title">{html.escape(str(older["title"]))}</span></a>'
+            nav_items.append(
+                f'Older: <a href="{html.escape(str(older["url"]))}">{html.escape(str(older["title"]))}</a>'
             )
-        else:
-            nav_parts.append('<span class="post-nav-spacer"></span>')
+        post_nav = "<p>" + "<br>\n        ".join(nav_items) + "</p>" if nav_items else ""
 
-        version_badge = (
-            f'<span class="post-version">{html.escape(str(p["version"]))}</span>'
-            if p["version"]
-            else ""
-        )
+        version_badge = f" &middot; {html.escape(str(p['version']))}" if p["version"] else ""
 
         post_html = render_template(
             "post.html",
@@ -446,10 +452,25 @@ def build(base_url: str = SITE_URL) -> None:
                 "read_min": str(p["read_min"]),
                 "canonical_url": f"{base_url}{p['url']}",
                 "body": str(p["body_html"]),
-                "post_nav": "\n".join(nav_parts),
+                "post_nav": post_nav,
             },
         )
         write_file(DIST_DIR / "fogg" / "posts" / str(p["slug"]) / "index.html", post_html)
+
+    # Optional custom pure-HTML pages in pages/<slug>.html -> /<slug>/index.html
+    custom_count = 0
+    if PAGES_DIR.exists():
+        for src in sorted(PAGES_DIR.rglob("*.html")):
+            rel = src.relative_to(PAGES_DIR)
+            raw = src.read_text(encoding="utf-8")
+            for key, value in common.items():
+                raw = raw.replace(f"{{{{{key}}}}}", value)
+            if rel.name == "index.html":
+                dst = DIST_DIR / rel
+            else:
+                dst = DIST_DIR / rel.with_suffix("") / "index.html"
+            write_file(dst, raw)
+            custom_count += 1
 
     # Atom feed: /fogg/feed.xml
     write_file(DIST_DIR / "fogg" / "feed.xml", build_atom_feed(posts, base_url))
@@ -457,7 +478,8 @@ def build(base_url: str = SITE_URL) -> None:
     # 404 page
     write_file(DIST_DIR / "404.html", render_template("404.html", common))
 
-    print(f"Built {len(posts)} post(s) into {DIST_DIR}")
+    print(f"Built {len(posts)} post(s) and {custom_count} custom page(s) into {DIST_DIR}")
+    return {"posts": len(posts), "custom_pages": custom_count, "dist": str(DIST_DIR)}
 
 
 def main(argv: list[str] | None = None) -> int:
